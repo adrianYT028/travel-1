@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Dev tool: lifts the VN Holidays lockup off its dark banner background so it
+     can be used as a transparent PNG. Rendered by tools/make_logo.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; padding: 0; background: transparent; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+  /* crops inside the 1052x362 banner */
+  var MODE = new URLSearchParams(location.search).get("mode") || "lockup";
+  var CROPS = {
+    lockup: { x: 168, y: 8, w: 720, h: 346, scale: 2 },
+    /* palm only: stops above the "VN IN" lettering, padded to a square */
+    palm:   { x: 500, y: 12, w: 168, h: 132, scale: 3, square: true },
+    icon:   { x: 500, y: 12, w: 168, h: 132, scale: 3, square: true, pad: 0.14, bg: "#04120c" }
+  };
+  var SRC = CROPS[MODE];
+
+  var img = new Image();
+  img.onload = function () {
+    var c = document.getElementById("c");
+    var scale = SRC.scale;               /* export above 1x for retina */
+    var pad = SRC.pad || 0;
+    var side = Math.round(SRC.w * scale * (1 + pad * 2));
+
+    c.width = SRC.square ? side : SRC.w * scale;
+    c.height = SRC.square ? side : SRC.h * scale;
+
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingQuality = "high";
+
+    var dw = SRC.w * scale;
+    var dh = SRC.h * scale;
+    var dx = Math.round((c.width - dw) / 2);
+    var dy = Math.round((c.height - dh) / 2);
+    ctx.drawImage(img, SRC.x, SRC.y, SRC.w, SRC.h, dx, dy, dw, dh);
+
+    /* the banner's decorative frond intrudes on the top-left of the lockup */
+    if (MODE === "lockup") {
+      ctx.clearRect(0, 0, 190 * scale, 128 * scale);
+    }
+
+    var d = ctx.getImageData(0, 0, c.width, c.height);
+    var p = d.data;
+    var lo = 0.17, hi = 0.52;            /* background cut / full opacity */
+
+    for (var i = 0; i < p.length; i += 4) {
+      var r = p[i], g = p[i + 1], b = p[i + 2];
+      var l = Math.max(r, g, b) / 255;
+      var t = (l - lo) / (hi - lo);
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      var a = t * t * (3 - 2 * t);       /* smoothstep */
+      if (a <= 0.004) { p[i + 3] = 0; continue; }
+      /* un-multiply so edges do not carry the dark background */
+      p[i] = Math.min(255, r / a);
+      p[i + 1] = Math.min(255, g / a);
+      p[i + 2] = Math.min(255, b / a);
+      p[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(d, 0, 0);
+
+    /* icon variant sits on the brand green rather than transparency */
+    if (SRC.bg) {
+      var off = document.createElement("canvas");
+      off.width = c.width;
+      off.height = c.height;
+      off.getContext("2d").putImageData(d, 0, 0);
+      ctx.clearRect(0, 0, c.width, c.height);
+      ctx.fillStyle = SRC.bg;
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(off, 0, 0);
+    }
+
+    document.title = "ready " + c.width + "x" + c.height;
+  };
+  img.src = "../assets/img/logo-source.jpg";
+</script>
+</body>
+</html>

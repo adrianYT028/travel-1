@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VN Holidays">
+  <rect width="64" height="64" fill="#04120c"/>
+  <g fill="none" stroke="#a9d13d" stroke-width="3.4" stroke-linecap="round">
+    <path d="M33 57c0-10-1-17-5-24"/>
+    <path d="M28 33C19 25 13 23 7 25"/>
+    <path d="M28 33c-6-11-8-17-6-23"/>
+    <path d="M28 33c6-12 13-16 21-16"/>
+    <path d="M28 33c10-4 19-3 27 1"/>
+  </g>
+</svg>
