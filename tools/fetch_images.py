@@ -45,6 +45,11 @@ FILES = {
     "boat-sunset":      "File:Mangrove Reflection Wide Ashtamudi Kollam Kerala Mar22 A7C 01464.jpg",
     "sadya":            "File:Onam Sadya.jpg",
     "road":             "File:Paravur-Kollam Coastal Road at Pozhikara, Dec 2015.jpg",
+    # fleet
+    "car-sedan":        "File:Maruti Suzuki Dzire VXi VVT - Subcompact Car - Kolkata 2018-01-17 7574.JPG",
+    "car-suv":          "File:Toyota Innova Crysta 2.4 Z side.jpg",
+    "car-tempo":        "File:Force Traveller Luxury.jpg",
+    "car-coach":        "File:Force Motors - Traveller 26 - Agra 2014-05-14 4222.JPG",
 }
 
 
@@ -96,8 +101,32 @@ def info_for(titles):
     return out
 
 
+def write_credits(credits):
+    lines = [
+        "# Photography credits", "",
+        "Interim imagery from Wikimedia Commons, used while VN Holidays' own trip",
+        "photography is collected. To swap in in-house shots, drop replacements into",
+        "`assets/img/` using the same filenames. If these files stay, keep the",
+        "attributions below somewhere public (the site footer links here).", "",
+    ]
+    for slug, h in sorted(credits.items()):
+        lines.append(f"- `{slug}.jpg` — {h['title'].replace('File:', '')} · "
+                     f"{h['author']} · {h['licence']} · {h['page']}")
+    with open(os.path.join(OUT, "CREDITS.md"), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"wrote CREDITS.md ({len(credits)} files)")
+
+
 def main():
-    only = set(sys.argv[1:])
+    args = sys.argv[1:]
+
+    # rebuild attribution for every entry without re-downloading anything
+    if "--credits" in args:
+        meta = info_for(set(FILES.values()))
+        write_credits({s: dict(meta[t], title=t) for s, t in FILES.items() if t in meta})
+        return
+
+    only = set(args)
     wanted = {s: t for s, t in FILES.items() if not only or s in only}
     os.makedirs(OUT, exist_ok=True)
     meta = info_for(set(wanted.values()))
@@ -116,18 +145,9 @@ def main():
         time.sleep(1.0)
 
     if not only:
-        lines = [
-            "# Photography credits", "",
-            "Interim imagery from Wikimedia Commons, used while VN Holidays' own trip",
-            "photography is collected. To swap in in-house shots, drop replacements into",
-            "`assets/img/` using the same filenames. If these files stay, keep the",
-            "attributions below somewhere public (the site footer links here).", "",
-        ]
-        for slug, h in sorted(credits.items()):
-            lines.append(f"- `{slug}.jpg` — {h['title'].replace('File:', '')} · "
-                         f"{h['author']} · {h['licence']} · {h['page']}")
-        with open(os.path.join(OUT, "CREDITS.md"), "w") as f:
-            f.write("\n".join(lines) + "\n")
+        write_credits(credits)
+    else:
+        print("partial run — rerun with --credits to refresh CREDITS.md")
 
 
 if __name__ == "__main__":
